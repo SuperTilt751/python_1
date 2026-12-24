@@ -1,0 +1,17 @@
+{
+  "cash_min_abs": 1000,
+  "teams": [
+    {"id":"TOR-A","region":"Toronto","manager":"Jordan Patel","exclude":["Chase","Chase CAD"]},
+    {"id":"TOR-B","region":"Toronto","manager":"Cameron Roy","exclude":["Chase","Chase CAD"]},
+    {"id":"NY-A","region":"New York","manager":"Morgan Lee","exclude":[]},
+    {"id":"NY-B","region":"New York","manager":"Avery Brooks","exclude":[]}
+  ],
+  "members": {
+    "TOR-A":["Kate","Bob","Li"],
+    "TOR-B":["Mira","Jon","Lin"],
+    "NY-A":["Amy","Tom","Alex"],
+    "NY-B":["Owen","Shay","Ari"]
+  },
+  "aliases":{"k. tor":"Kate","a. ny":"Amy","transfer01":"Sam"},
+  "transfers":[{"member":"Sam","before":"TOR-A","after":"NY-A","effective":"2026-11-02"}]
+}
