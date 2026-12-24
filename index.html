@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operational inventory trends · Lending Services</title>
+<style>@@CSS@@</style>
+<script>@@PLOTLY@@</script>
+</head>
+<body>
+<header><div class="wrap top">
+  <div class="brand"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#fff"/><path d="M8 24V17M16 24V12M24 24V7" stroke="#1a4c87" stroke-width="4"/><path d="M8 24V17" stroke="#0cab95" stroke-width="4"/></svg>LENDING SERVICES</div>
+  <div class="stamp"><span id="kind"></span><div id="latest"></div></div>
+</div></header>
+<main class="wrap">
+<div class="line heading"><h1>Operational inventory trends</h1><div class="actions">
+<button id="reset"><svg viewBox="0 0 20 20"><path d="M3 3v5h5M3 8a7 7 0 1 1 .6 6"/></svg>Reset</button>
+<button id="export" class="primary"><svg viewBox="0 0 20 20"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>Export CSV</button>
+</div></div>
+<div class="card filters">
+<label>Region<select id="region"></select></label>
+<div class="selectbox"><span>Deal managers</span><details id="managers"><summary aria-label="Choose deal managers"></summary>
+<div class="menu"><div class="tools"><button data-group="managers" data-kind="all">All</button><button data-group="managers" data-kind="none">Clear</button></div><div class="list"></div></div></details></div>
+<div class="selectbox"><span>Reports</span><details id="reports"><summary aria-label="Choose reports"></summary>
+<div class="menu"><div class="tools"><button data-group="reports" data-kind="all">All</button><button data-group="reports" data-kind="oms">OMS</button><button data-group="reports" data-kind="cash">Cash</button><button data-group="reports" data-kind="none">Clear</button></div><div class="list"></div></div></details></div>
+<label>From<input type="date" id="from"></label><label>Through<input type="date" id="to"></label>
+<label>Frequency<select id="freq"><option>Daily</option><option selected>Weekly</option><option>Monthly</option></select></label>
+<label>Age over (days)<input type="number" id="age" min="1" step="1" required value="30"></label>
+</div>
+<section class="card graph">
+<div class="line"><div><h2 id="metricName">Outstanding entries</h2><div class="muted" id="subtitle"></div></div>
+<div class="segments" role="group" aria-label="Trend metric" id="segments"></div></div>
+<div id="empty" role="status" hidden></div>
+<div id="chart" aria-label="Inventory history"></div>
+<div id="legend" aria-label="Toggle individual reports"></div>
+<div class="muted" id="unavailable" aria-live="polite"></div>
+</section>
+<section class="card summary" id="comparison">
+<div class="line"><div><h2 id="comparisonTitle">Period comparison</h2><div class="muted" id="compareDates"></div></div><span id="scope"></span></div>
+<div class="scroll"><table aria-label="Period comparison"><thead id="thead"></thead><tbody id="body"></tbody></table></div>
+<div class="muted" id="note"></div>
+</section>
+<details class="help"><summary>How to read this dashboard</summary>
+<ul>
+<li>Choose managers and reports with the checkboxes. Click a chart legend label to include or exclude that report in the chart, table and export. Reset shows up to 13 weeks. A single observation uses bars, and two or more observations use trend lines.</li>
+<li>“All” includes unassigned items. Each snapshot preserves the ownership recorded that day. Weekly and monthly results use the last available snapshot within each selected period, including partial periods. </li>
+<li>Unique eTR counts each normalized Single Name and Approval Date combination once within the selected scope. Manager and regional counts can overlap. Other reports count outstanding entries. <span id="cashRule"></span></li>
+<li>Age runs from approval for eTR and entry date for other reports. At a threshold of 30 days an item qualifies on day 31. Aged % is the aged count divided by the outstanding count.</li>
+<li>Indexed starts at 100 on the first displayed date. A missing or zero baseline makes the series undefined. N/A indicates an unavailable report, missing comparison or undefined calculation. Team applicability follows the saved configuration.</li>
+<li>Relative change compares the last two displayed snapshots. Changes in aged share use percentage points (pp). These measures describe inventory and cannot establish resolution rates or individual performance.</li>
+<li>Export CSV includes the four metrics for all selected dates and reports. Each downloaded HTML contains all included scopes. Filters do not restrict data access.</li>
+</ul></details>
+<footer>Lending Services &nbsp; / &nbsp; Standalone HTML &nbsp; · &nbsp; v0.2.1</footer>
+</main>
+<script id="payload" type="application/json">@@DATA@@</script>
+<script>@@LOGIC@@</script>
+<script>@@APP@@</script>
+</body>
+</html>
