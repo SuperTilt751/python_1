@@ -1,6 +1,5 @@
-"""Business rules for the simulation and its stored snapshots."""
+"""Shared dashboard labels and report definitions."""
 
-import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,22 +43,3 @@ DESCRIPTIONS = dict(
         ),
     )
 )
-DEMO = json.loads((ROOT / "config/demo.json").read_text(encoding="utf-8"))
-
-
-def clean(value):
-    return " ".join(value.split()).casefold()
-
-
-def roster(day, cfg=DEMO):
-    """Resolve synthetic employee names and aliases when creating history only."""
-    assignments = {
-        clean(m): team for team, names in cfg["members"].items() for m in names
-    }
-    for move in cfg["transfers"]:
-        assignments[clean(move["member"])] = move[
-            "after" if day >= move["effective"] else "before"
-        ]
-    for alias, name in cfg["aliases"].items():
-        assignments[clean(alias)] = assignments.get(clean(name), UNASSIGNED)
-    return assignments
