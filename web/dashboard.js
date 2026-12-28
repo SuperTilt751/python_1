@@ -447,10 +447,12 @@ function render() {
         );
       })
       .join("");
+    if (data.entries) wireDetails(ids, rows, selected, age);
     el("note").textContent =
       "One observation is available. Select at least two periods to compare trends.";
     return;
   }
+  if (data.entries) wireDetails(ids, rows, selected, age);
   el("note").textContent =
     "Trend lines use separate scales by row. " +
     (metric === 3
