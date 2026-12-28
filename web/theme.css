@@ -374,7 +374,7 @@ td strong {
 }
 td svg {
   display: block;
-  margin-left: auto;
+  margin-inline: auto;
 }
 td:nth-child(2),
 th:nth-child(2) {
@@ -536,4 +536,13 @@ footer {
 #body td:nth-child(2):not(:has(svg)),
 #thead th:nth-child(2):nth-last-child(3) {
   text-align: right;
+}
+
+
+#comparison :is(td,th) {
+  font-variant-numeric:tabular-nums lining-nums;
+  vertical-align:middle;
+}
+#comparison td:not(:nth-child(2)), #comparison th:nth-child(n+3) {
+  text-align:right;
 }
