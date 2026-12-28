@@ -1,4 +1,4 @@
-"""Manual Excel refresh for Option C. Existing workbooks are never written."""
+"""Refresh Excel reports and build both summary and restricted HTML in output/."""
 
 import argparse
 import json
@@ -8,7 +8,7 @@ from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from build import render_html
+from build import render_html, summary_data
 from engine.configuration import Config
 from engine.ingestion import ingest
 from engine.metrics import catalogue, load_snapshots, trends
@@ -66,6 +66,38 @@ def publish(files, staging):
         raise
 
 
+def publish_dashboards(stored, workspace, tmp, pending=()):
+    """Render both pages from the same history before replacing any outputs."""
+    if not stored:
+        raise ValueError("No dated snapshots found. Run a regular refresh first.")
+    history = load_snapshots([stored[d] for d in sorted(stored)])
+    if set(history.date.dt.date) != set(stored):
+        raise ValueError("Snapshot calendar mismatch")
+    shared = summary_data(history)
+    folder = workspace / "output"
+    summary = folder / "LendingTrends.html"
+    details = folder / "EntryDetails.html"
+    staged_summary = tmp / summary.name
+    staged_details = tmp / details.name
+    render_html(history, staged_summary, "Excel import",
+                summary=shared)
+    render_html(history, staged_details, "Restricted details",
+                private=True, summary=shared)
+    publish([*pending, (staged_summary, summary), (staged_details, details)], tmp)
+    print(f"Summary: {summary} ({len(stored)} snapshots)")
+    print(f"Restricted drill-through: {details}")
+    print("Keep the output folder restricted. Share only the summary with authorized viewers.")
+
+
+def rebuild(workspace=ROOT):
+    """Publish both HTML pages from existing snapshots without importing Excel."""
+    if not workspace.is_dir():
+        raise ValueError(f"Workspace not found: {workspace}")
+    with exclusive(workspace), TemporaryDirectory(dir=workspace) as tmp:
+        stored = catalogue(workspace / "history")
+        publish_dashboards(stored, workspace, Path(tmp))
+
+
 def refresh(
     workbook,
     source=None,
@@ -73,7 +105,6 @@ def refresh(
     workspace=ROOT,
     replace=False,
     check=False,
-    sample=False,
 ):
     cfg = Config(workbook, day)
     using_saved_folder = source is None
@@ -97,13 +128,10 @@ def refresh(
             f"Source folder not found: {source}. Check the folder in Excel, save the workbook and retry. "
             "You can also drag the reports folder onto the launcher for a one-time override."
         )
-    if workspace.resolve() == (ROOT / "demo_history").resolve():
-        raise ValueError("Use a separate workspace.")
     workspace.mkdir(parents=True, exist_ok=True)
     stamp = cfg.day.isoformat()
-    folder = workspace / ("sample_history" if sample else "history")
-    logs = workspace / ("sample_logs" if sample else "logs")
-    target = workspace / "output" / ("Sample.html" if sample else "LendingTrends.html")
+    folder = workspace / "history"
+    logs = workspace / "logs"
     with exclusive(workspace), TemporaryDirectory(dir=workspace) as tmp:
         tmp = Path(tmp)
         stored = catalogue(folder)
@@ -131,27 +159,17 @@ def refresh(
             json.dumps(log, ensure_ascii=False, indent=2), encoding="utf-8"
         )
         summary = tmp / "summary.txt"
-        summary.write_text(review(log, check, sample), encoding="utf-8")
+        summary.write_text(review(log, check), encoding="utf-8")
         print(f"Import review: {audit.with_suffix('.txt')}")
         if check:
             publish([(report, audit), (summary, audit.with_suffix(".txt"))], tmp)
             return log
         stored[cfg.day] = staged
-        history = load_snapshots([stored[d] for d in sorted(stored)])
-        if set(history.date.dt.date) != set(stored):
-            raise ValueError("Snapshot calendar mismatch")
-        output = tmp / "dashboard.html"
-        render_html(history, output, "Sample workbooks" if sample else "Excel import")
-        publish(
-            [
-                (staged, folder / staged.name),
-                (report, audit),
-                (summary, audit.with_suffix(".txt")),
-                (output, target),
-            ],
-            tmp,
+        publish_dashboards(
+            stored, workspace, tmp,
+            [(staged, folder / staged.name), (report, audit),
+             (summary, audit.with_suffix(".txt"))],
         )
-        print(f"Dashboard: {target} ({len(stored)} snapshots)")
         return log
 
 
@@ -176,13 +194,15 @@ def main():
     parser.add_argument(
         "--replace", action="store_true", help="Correct an already imported date"
     )
-    parser.add_argument(
-        "--sample",
-        action="store_true",
-        help="Label and isolate sample workbook imports",
-    )
+    parser.add_argument("--rebuild", action="store_true",
+                        help="Recreate both HTML files from history without importing Excel")
     args = parser.parse_args()
+    if args.rebuild and any((args.config, args.source, args.date, args.replace, args.check)):
+        parser.error("--rebuild can only be combined with --workspace")
     try:
+        if args.rebuild:
+            rebuild(args.workspace)
+            return 0
         refresh(
             args.config or choose_workbook(),
             args.source,
@@ -190,7 +210,6 @@ def main():
             args.workspace,
             args.replace,
             args.check,
-            args.sample,
         )
     except KeyError as exc:
         print(
