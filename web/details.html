@@ -1,0 +1,58 @@
+<style>
+#privacy{margin-top:16px;padding:10px 16px;background:#fff4d6;border-left:4px solid #bd7806;color:#704300}
+/* Match the number's right edge to the header, excluding the button padding. */
+#comparison .drill {
+  display:inline-block;
+  vertical-align:middle;
+  height:30px;
+  min-width:4.2em;
+  padding:3px 7px;
+  margin-right:-7px;
+  border:0;
+  text-align:right;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums lining-nums;
+  color:#1254a0;
+  background:#eaf3ff;
+  text-decoration:underline;
+  text-underline-offset:3px;
+  font-weight:600;
+}
+#comparison .drill:hover {background:#d7eaff}
+#entries{width:min(96vw,1390px);max-width:96vw;border:0;border-radius:14px;padding:22px;color:var(--navy);box-shadow:0 24px 70px #06193155}
+#entries::backdrop{background:#0c233b99}
+#entries .toolsRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}
+#entries input{width:min(340px,90%);flex:1;min-width:170px}
+#entries .grid{overflow:auto;max-height:52vh;border:1px solid var(--border);border-radius:8px}
+#entries table{width:max-content;min-width:100%}
+#entries thead{position:sticky;top:0;z-index:1}
+#entries :is(th,td){text-align:left;width:auto;white-space:pre-line;min-width:95px;max-width:260px;overflow-wrap:anywhere;vertical-align:top}
+#entries th{white-space:nowrap;max-width:none;vertical-align:bottom}
+#entries .number,#entries .reference,#entries .dateValue{
+  white-space:nowrap;
+  overflow-wrap:normal;
+  max-width:none;
+  font-variant-numeric:tabular-nums lining-nums;
+}
+#entries .number{text-align:right;min-width:72px}
+#entries td.number{padding-right:calc(13px + var(--decimal-gap, 0px))}
+#entries td:first-child,#entries th:first-child{min-width:66px}
+#entries tr.groupStart td{border-top:2px solid #a9bed7}
+#entries td:first-child{font-weight:600;color:#1454a1}
+#entries input,#entries select{height:36px;padding:6px;border-radius:6px;border:1px solid #b9cadc}
+#entries .line{flex-wrap:wrap;gap:10px}
+</style>
+<div id="privacy"><b>Preparer only · Do not distribute</b> &nbsp; This file contains all included entries. Select a blue value in the table to inspect it.</div>
+<dialog id="entries" aria-labelledby="entryTitle">
+<div class="line"><h2 id="entryTitle"></h2><button id="dismiss">Close ×</button></div>
+<div class="toolsRow"><select id="asOf" aria-label="Observation date"></select>
+<select id="subset" aria-label="Inventory subset"></select>
+<input type="search" placeholder="Search entries, people or files" id="query" aria-label="Search entries">
+<select id="viewMode" aria-label="Detail view"><option value="source">Original report fields</option><option value="compact">Ownership summary</option></select>
+<select id="order" aria-label="Sort by age"><option>Oldest first</option><option>Newest first</option></select></div>
+<p id="basis" class="muted"></p>
+<p id="coverage" class="muted" aria-live="polite"></p>
+<div class="grid"><table><thead id="fields"></thead><tbody id="records"></tbody></table></div>
+<div class="line" style="margin-top:14px"><strong id="shown" aria-live="polite"></strong>
+<div class="actions"><button id="exportDetails">Export detail CSV</button><button id="back">Previous</button><button id="next">Next</button></div></div>
+</dialog>
