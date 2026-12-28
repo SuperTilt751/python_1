@@ -3,14 +3,13 @@
 from collections import Counter
 
 
-def review(log, check, sample):
+def review(log, check):
     totals = log["totals"]
     mode = "Check only" if check else "Manual import"
     lines = [
-        "LENDING SERVICES  /  IMPORT REVIEW    v0.2.1",
+        "LENDING SERVICES  /  IMPORT REVIEW    v0.4.3",
         "",
-        f"{mode}    |    {log['as_of']}    |    "
-        + ("Sample workbooks" if sample else "Excel workbooks"),
+        f"{mode}    |    {log['as_of']}    |    Excel workbooks",
         f"Workbook    {log['workbook']}",
         f"Report folder ({log['folder_origin']})    {log['source_folder']}",
         f"Cash minimum    {log['cash_min']:,.2f} in absolute account currency units",
