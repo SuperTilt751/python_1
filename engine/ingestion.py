@@ -1,5 +1,6 @@
 """Excel file selection, field mapping, validation and snapshot preparation."""
 
+import json
 import re
 from collections import Counter, defaultdict
 from datetime import timedelta
@@ -7,6 +8,7 @@ from pathlib import Path
 
 import pandas as pd
 from openpyxl import load_workbook
+from openpyxl.utils import get_column_letter
 
 from .configuration import OUTPUTS, as_date, header, key, match, number, text, yes
 from .model import UNASSIGNED
@@ -146,6 +148,24 @@ def plan(cfg, folder, exclude):
     return selected
 
 
+def source_values(head, cells):
+    """Keep each original populated/header-bearing cell by column, including duplicates.
+
+    Values are textual representations of saved Excel cell values, not formulas
+    or formatting. JSON keeps the Parquet schema independent of report layout.
+    """
+    result = []
+    for idx in range(max(len(head), len(cells))):
+        label = head[idx].value if idx < len(head) else None
+        value = cells[idx].value if idx < len(cells) else None
+        if label is None and value is None:
+            continue
+        result.append([get_column_letter(idx + 1),
+                       str(label) if label is not None else "",
+                       str(value) if value is not None else None])
+    return json.dumps(result, ensure_ascii=False, separators=(",", ":"))
+
+
 def ingest(cfg, folder, workbook):
     stats = Counter()
     sources = []
@@ -165,6 +185,7 @@ def ingest(cfg, folder, workbook):
         filename=None,
         sheet=None,
         line=None,
+        raw=None,
     ):
         region, manager, _ = cfg.teams[team]
         rows.append(
@@ -184,6 +205,7 @@ def ingest(cfg, folder, workbook):
                 "source_file": filename,
                 "source_tab": sheet,
                 "source_row": line,
+                "source_values": raw,
             }
         )
 
@@ -332,6 +354,7 @@ def ingest(cfg, folder, workbook):
                         filename,
                         sheet,
                         line,
+                        source_values(head, cells),
                     )
                 if not part["read"]:
                     warn("Header-only sheet: no data rows")
