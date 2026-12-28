@@ -28,7 +28,10 @@ def observation_dates(dates, start, end, frequency):
 
 
 def load_snapshots(paths):
-    return prepare(pd.read_parquet([str(p) for p in paths], engine="pyarrow"))
+    # Older snapshots lack the source_values field. Reading files individually
+    # preserves the union of columns regardless of historical file order.
+    return prepare(pd.concat([pd.read_parquet(p, engine="pyarrow") for p in paths],
+                             ignore_index=True))
 
 
 def prepare(data):
