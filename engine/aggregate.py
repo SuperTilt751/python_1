@@ -1,4 +1,4 @@
-"""Reduce eligible demo entries to age distributions by snapshot and owner set."""
+"""Reduce eligible entries to age distributions by snapshot and owner set."""
 
 from collections import Counter, defaultdict
 
