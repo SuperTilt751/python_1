@@ -218,6 +218,22 @@ function drawChart(traces, dates) {
     toImageButtonOptions: { filename: "Inventory_" + metrics[metric] },
   });
 }
+function attachDetails(ids, rows, selected, age) {
+  const status = el("detailStatus");
+  try {
+    if (typeof wireDetails !== "function" || !el("entries") || !status) {
+      throw new Error("Check web/details.js and web/details.html.");
+    }
+    wireDetails(ids, rows, selected, age);
+    status.textContent = "Select a blue value in the table to inspect it.";
+  } catch (error) {
+    const warning = "Drill-through unavailable. Restore the matching web folder and run python refresh.py --rebuild.";
+    if (status) status.textContent = warning;
+    else el("kind").textContent = "Restricted · " + warning;
+    console.error("Drill-through initialization failed", error);
+  }
+}
+
 function render() {
   const selected = new Set(selection("managers")),
     ids = selection("reports");
@@ -447,12 +463,12 @@ function render() {
         );
       })
       .join("");
-    if (data.entries) wireDetails(ids, rows, selected, age);
+    if (data.entries) attachDetails(ids, rows, selected, age);
     el("note").textContent =
       "One observation is available. Select at least two periods to compare trends.";
     return;
   }
-  if (data.entries) wireDetails(ids, rows, selected, age);
+  if (data.entries) attachDetails(ids, rows, selected, age);
   el("note").textContent =
     "Trend lines use separate scales by row. " +
     (metric === 3
