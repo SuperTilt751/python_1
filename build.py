@@ -22,19 +22,30 @@ def render_html(df, target, kind, *, private=False, summary=None):
     if private:
         from engine.details import detail_rows
         data["entries"] = detail_rows(df, data)
-    text = json.dumps(data, ensure_ascii=True, separators=(",", ":")).replace(
+    text = json.dumps(data, ensure_ascii=True, allow_nan=False, separators=(",", ":")).replace(
         "<", r"\u003c"
     )
     web = ROOT / "web"
 
     def read(name):
-        return (web / name).read_text(encoding="utf-8")
+        return (web / name).read_text(encoding="utf-8-sig")
 
+    template = read("index.html")
+    if any(template.count(token) != 1 for token in
+           ("@@APP@@", "@@DETAIL_SCRIPT@@", "@@DETAILS@@", "@@DATA@@", "@@LOGIC@@", "@@PLOTLY@@", "@@CSS@@")):
+        raise ValueError("Incompatible web/index.html. Restore the complete v0.4.4 web folder.")
+    dashboard = read("dashboard.js")
+    if "function attachDetails(" not in dashboard:
+        raise ValueError("Incompatible web/dashboard.js. Restore the complete v0.4.4 web folder.")
+    detail_script = ""
+    if private:
+        detail_script = '<script id="detail-script">\n' + read("details.js") + '\n</script>'
     html = (
-        read("index.html").replace("@@DETAILS@@", read("details.html") if private else "")
+        template.replace("@@DETAILS@@", read("details.html") if private else "")
         .replace("@@CSS@@", read("theme.css"))
         .replace("@@LOGIC@@", read("metrics.js"))
-        .replace("@@APP@@", (read("details.js") + "\n" if private else "") + read("dashboard.js"))
+        .replace("@@DETAIL_SCRIPT@@", detail_script)
+        .replace("@@APP@@", dashboard)
         .replace("@@PLOTLY@@", get_plotlyjs())
         .replace("@@DATA@@", text)
     )
