@@ -7,7 +7,7 @@ def review(log, check):
     totals = log["totals"]
     mode = "Check only" if check else "Manual import"
     lines = [
-        "LENDING SERVICES  /  IMPORT REVIEW    v0.4.3",
+        "LENDING SERVICES  /  IMPORT REVIEW    v0.4.4",
         "",
         f"{mode}    |    {log['as_of']}    |    Excel workbooks",
         f"Workbook    {log['workbook']}",
