@@ -7,7 +7,7 @@ def review(log, check):
     totals = log["totals"]
     mode = "Check only" if check else "Manual import"
     lines = [
-        "LENDING SERVICES  /  IMPORT REVIEW    v0.4.4",
+        "LENDING SERVICES  /  IMPORT REVIEW    v0.5.1",
         "",
         f"{mode}    |    {log['as_of']}    |    Excel workbooks",
         f"Workbook    {log['workbook']}",
@@ -19,7 +19,7 @@ def review(log, check):
     ]
     for label, field in [
         ("Read", "read"),
-        ("Outside OMS 67, 10 and 12", "other_issue"),
+        ("Outside active OMS issue codes", "other_issue"),
         ("Below cash minimum", "below_threshold"),
         ("Invalid eTR key or date", "invalid_etr"),
         ("Eligible before eTR deduplication", "accepted"),
@@ -30,6 +30,16 @@ def review(log, check):
     lines += ["", "OUTSTANDING BY REPORT", ""]
     for name, value in log["outstanding"].items():
         lines.append(f"{name:<42} {value:>8,}")
+    lines += ["", "OMS ISSUE SETTINGS", ""]
+    for name, setting in log["oms_issues"].items():
+        state = "Monitored" if setting["monitor"] else "Inventory only"
+        lines.append(f"{name:<10} {state:<16} {setting['label']}")
+    if log["excluded_oms_codes"]:
+        lines += ["", "EXCLUDED OMS CODES    rows"]
+        for code, count in log["excluded_oms_codes"].items():
+            lines.append(f"OMS {code:<15} {count:>6,}")
+    lines += ["", "OMS FOLLOW-UP", "Overdue includes items due today and the over-30 subset."]
+    lines += [f"{label:<42} {count:>8,}" for label, count in log.get("oms_activity", {}).items()]
     lines += ["", "SOURCE WORKSHEETS    eligible / read", ""]
     for s in log["sources"]:
         lines.append(
