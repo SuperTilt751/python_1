@@ -1,10 +1,17 @@
 "use strict";
 const el = (id) => document.getElementById(id);
 const data = JSON.parse(el("payload").textContent);
-const { days, owners, reports, colors, descriptions, metrics } = data;
+const { days, owners, reports, colors, descriptions, metrics, omsIds, cashIds } = data;
 const earliest = days[0][0],
   latest = days.at(-1)[0];
 const reportIDs = reports.map((_, i) => i);
+const reportLabel = (i) => omsIds.includes(i)
+  ? reports[i] + " · " + descriptions[i] : reports[i];
+const descriptionHTML = descriptions.map((label) => {
+  const span = document.createElement("span");
+  span.textContent = label;
+  return span.innerHTML;
+});
 let metric = 0,
   downloadRows = [];
 const formatDate = (date, year = true) =>
@@ -103,7 +110,7 @@ function selection(id) {
       ? "None selected"
       : selected.length === all.length
         ? id === "reports"
-          ? "All 8 reports"
+          ? "All " + reports.length + " reports"
           : "All managers"
         : selected.length === 1
           ? selected[0].parentElement.textContent
@@ -118,7 +125,7 @@ function selection(id) {
 function reset() {
   el("region").value = "All";
   managers();
-  fillList("reports", reports.entries());
+  fillList("reports", reportIDs.map((i) => [i, reportLabel(i)]));
   el("freq").value = monday(earliest) === monday(latest) ? "Daily" : "Weekly";
   el("age").value = 30;
   el("from").value = [earliest, dayOffset(monday(latest), -84)].sort().at(-1);
@@ -225,7 +232,7 @@ function attachDetails(ids, rows, selected, age) {
       throw new Error("Check web/details.js and web/details.html.");
     }
     wireDetails(ids, rows, selected, age);
-    status.textContent = "Select a blue value in the table to inspect it.";
+    status.textContent = "Select an underlined count to inspect the entries.";
   } catch (error) {
     const warning = "Drill-through unavailable. Restore the matching web folder and run python refresh.py --rebuild.";
     if (status) status.textContent = warning;
@@ -277,7 +284,7 @@ function render() {
     message = "Enter a positive whole number of days.";
   else if (!selected.size) message = "Select at least one deal manager.";
   else if (!ids.length)
-    message = "Choose a report below or use Reports to restore all eight.";
+    message = "Choose a report below or use Reports to restore all reports.";
   const traces = [],
     table = [],
     missing = [],
@@ -336,7 +343,7 @@ function render() {
           '"></span>' +
           name +
           '<span class="desc">' +
-          descriptions[i] +
+          descriptionHTML[i] +
           "</span></th><td>" +
           spark(values, color) +
           "</td><td>" +
@@ -452,7 +459,7 @@ function render() {
           '"></span>' +
           reports[i] +
           '<span class="desc">' +
-          descriptions[i] +
+          descriptionHTML[i] +
           "</span></th><td>" +
           fmt(count, 0) +
           "</td><td>" +
@@ -541,7 +548,7 @@ reportIDs.forEach((i) => {
   const button = document.createElement("button");
   button.innerHTML =
     '<span class="swatch" style="--c:' + colors[i] + '"></span>' + reports[i];
-  button.title = "Toggle " + reports[i] + " in chart, table and export";
+  button.title = "Toggle " + reportLabel(i) + " in chart, table and export";
   button.onclick = () => boxes("reports")[i].click();
   el("legend").append(button);
 });
@@ -553,8 +560,8 @@ document.querySelectorAll("[data-kind]").forEach(
         (c, i) =>
           (c.checked =
             kind === "all" ||
-            (kind === "cash" && i >= 4) ||
-            (kind === "oms" && i > 0 && i < 4)),
+            (kind === "cash" && cashIds.includes(i)) ||
+            (kind === "oms" && omsIds.includes(i))),
       );
       render();
     }),
