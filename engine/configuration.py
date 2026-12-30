@@ -10,17 +10,10 @@ from decimal import Decimal
 from openpyxl import load_workbook
 from openpyxl.utils.datetime import from_excel
 
-from .model import REPORTS, UNASSIGNED
+from .model import DEFAULT_OMS, DESCRIPTIONS, REPORTS, UNASSIGNED
 
 SOURCES = ("eTR", "OMS", "Chase", "Chase CAD", "Internal", "Internal HSBC")
-OUTPUTS = {
-    s: (
-        REPORTS[1:4]
-        if s == "OMS"
-        else ({"eTR": REPORTS[0], "Internal HSBC": REPORTS[-1]}.get(s, s),)
-    )
-    for s in SOURCES
-}
+ISSUE_TABLE = "OmsIssueDefinitionsTable"
 
 
 def text(x):
@@ -39,6 +32,44 @@ def yes(value):
     if key(value) not in ("yes", "no", "y", "n", "true", "false", "1", "0", ""):
         raise ValueError(f"Expected Yes/No, found {value!r}")
     return key(value) in ("yes", "y", "true", "1")
+
+
+def oms_code(value, *, source=False):
+    """Excel may store 07 as 7. Embedded issues retain their original spacing."""
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    raw = "" if value is None else str(value).strip()
+    if re.fullmatch("[0-9]{1,2}", raw):
+        return raw.zfill(2)
+    if source and re.fullmatch("[0-9]{2}", raw[5:7]):
+        return raw[5:7]
+    return None
+
+
+def oms_issues(tables):
+    """Keep the three original codes until explicitly disabled in Excel."""
+    issues = {name: (DESCRIPTIONS[name], True) for name in DEFAULT_OMS}
+    seen = set()
+    for row in tables.get(key(ISSUE_TABLE), []):
+        active = yes(row["active"])
+        value = row["issuecode"]
+        if not active and not text(value):
+            continue
+        code = oms_code(value)
+        if code is None:
+            raise ValueError(f"{ISSUE_TABLE}: use an issue code from 00 to 99, found {value!r}")
+        name = "OMS " + code
+        if name in seen:
+            raise ValueError(f"{ISSUE_TABLE}: duplicate {name}. Keep one row per code.")
+        seen.add(name)
+        if not active:
+            issues.pop(name, None)
+            continue
+        label = (text(row.get("dashboardlabel")) or text(row.get("issuenature"))
+                 or DESCRIPTIONS.get(name, "OMS issue"))
+        flag = row.get("commentmonitoring")
+        issues[name] = (label, yes(flag) if text(flag) else True)
+    return issues
 
 
 def number(x):
@@ -123,6 +154,7 @@ def workbook_data(path):
         wb = load_workbook(path, data_only=True, keep_links=False)
     try:
         wanted = {
+            key(ISSUE_TABLE),
             "teamstable",
             "memberstable",
             "sourcedefinitionstable",
@@ -151,10 +183,13 @@ def workbook_data(path):
                 headings = [header(c.value) for c in cells[0]]
                 if len(set(headings)) != len(headings) or "active" not in headings:
                     raise ValueError(f"Invalid headings in {name}")
+                is_issues = key(name) == key(ISSUE_TABLE)
+                if is_issues and "issuecode" not in headings:
+                    raise ValueError(f"{ISSUE_TABLE} needs an Issue Code column")
                 records = tables[key(name)] = []
                 for line in cells[1:]:
                     rec = dict(zip(headings, (c.value for c in line)))
-                    if yes(rec["active"]):
+                    if is_issues or yes(rec["active"]):
                         records.append(rec)
         return settings, tables, wb.epoch
     finally:
@@ -164,6 +199,10 @@ def workbook_data(path):
 class Config:
     def __init__(self, path, day=None):
         settings, tables, epoch = workbook_data(path)
+        self.issues = oms_issues(tables)
+        self.outputs = {s: ({"eTR": REPORTS[0], "Internal HSBC": REPORTS[-1]}.get(s, s),)
+                        for s in SOURCES}
+        self.outputs["OMS"] = tuple(self.issues)
         self.day = day or as_date(settings.get("reporting date"), epoch)
         self.threshold = number(settings.get("amount threshold"))
         if self.threshold < 0:
