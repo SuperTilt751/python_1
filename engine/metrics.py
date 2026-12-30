@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from .model import CASH, REPORTS
+from .model import CASH, REPORTS, report_order
 
 
 def catalogue(folder):
@@ -54,9 +54,11 @@ def scoped(frame, region="All", managers=()):
     return frame
 
 
-def trends(frame, dates, reports=REPORTS, threshold=30):
+def trends(frame, dates, reports=None, threshold=30):
     if not isinstance(threshold, int) or threshold < 1:
         raise ValueError("Age must be a positive integer.")
+    if reports is None:
+        reports = report_order(frame.report.unique())
     dates = pd.DatetimeIndex(dates)
     frame = frame.loc[frame.report.isin(reports) & frame.date.isin(dates)]
     keys = ["date", "report"]
