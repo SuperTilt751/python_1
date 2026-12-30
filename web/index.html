@@ -14,6 +14,11 @@
 </div></header>
 <main class="wrap">
 @@DETAILS@@
+<nav class="switcher" aria-label="Dashboard view">
+<button id="inventoryTab" aria-pressed="true">Inventory trends</button>
+<button id="omsTab" aria-pressed="false">OMS activity</button>
+</nav>
+<div id="inventoryView">
 <div class="line heading"><h1>Operational inventory trends</h1><div class="actions">
 <button id="reset"><svg viewBox="0 0 20 20"><path d="M3 3v5h5M3 8a7 7 0 1 1 .6 6"/></svg>Reset</button>
 <button id="export" class="primary"><svg viewBox="0 0 20 20"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>Export CSV</button>
@@ -48,16 +53,38 @@
 <li>Unique eTR counts each normalized Single Name and Approval Date combination once within the selected scope. Manager and regional counts can overlap. Other reports count outstanding entries. <span id="cashRule"></span></li>
 <li>Age runs from approval for eTR and entry date for other reports. At a threshold of 30 days an item qualifies on day 31. Aged % is the aged count divided by the outstanding count.</li>
 <li>Indexed starts at 100 on the first displayed date. A missing or zero baseline makes the series undefined. N/A indicates an unavailable report, missing comparison or undefined calculation. Team applicability follows the saved configuration.</li>
+<li>OMS codes follow the active issue definitions at import. A zero means the code was tracked with no open items. Dates outside its coverage show N/A. Issue labels use the most recent saved definition.</li>
 <li>Relative change compares the last two displayed snapshots. Changes in aged share use percentage points (pp). These measures describe inventory and cannot establish resolution rates or individual performance.</li>
 <li>Export CSV includes the four metrics for all selected dates and reports. Each downloaded HTML contains all included scopes. Filters do not restrict data access.</li>
 </ul></details>
-<footer>Lending Services &nbsp; / &nbsp; Standalone HTML &nbsp; · &nbsp; v0.4.4</footer>
+</div>
+<section id="omsView" hidden>
+<div class="line heading"><h1>OMS follow-up</h1><button id="omsReset">Reset filters</button></div>
+<div class="card omsFilters">
+<label>Snapshot<select id="omsDay"></select></label>
+<label>Region<select id="omsRegion"></select></label>
+<label>Manager<select id="omsOwner"></select></label>
+<label>Issue<select id="omsIssue"></select></label>
+</div>
+<div id="omsBody" aria-live="polite">OMS activity could not load. Check web/oms.js and rebuild.</div>
+<details class="help"><summary>Deadlines and coverage</summary>
+<p id="omsRule"></p>
+<p>Overdue includes items due on the snapshot date. Over 30 &amp; overdue is the subset of overdue items older than 30 calendar days. To count all monitored items, add Managed, Overdue and Review required.</p>
+<p>Review required covers missing headers, mismatched comments and timestamps, or invalid dates. These items are excluded from Managed and Overdue. OMS replaces prior comments, so each snapshot reflects only the latest recorded update.</p>
+<p id="calendarInfo"></p>
+<p id="omsCoverage"></p>
+</details>
+</section>
+<footer>Lending Services &nbsp; / &nbsp; Standalone HTML &nbsp; · &nbsp; v0.5.1</footer>
 </main>
 <script id="payload" type="application/json">@@DATA@@</script>
 <script>@@LOGIC@@</script>
 @@DETAIL_SCRIPT@@
 <script id="dashboard-script">
 @@APP@@
+</script>
+<script id="oms-script">
+@@OMS@@
 </script>
 </body>
 </html>
