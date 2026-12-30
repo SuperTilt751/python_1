@@ -4,18 +4,24 @@ from collections import Counter, defaultdict
 
 from pandas import isna
 
-from .model import COLOURS, DESCRIPTIONS, METRICS, REGIONS, REPORTS
+from .model import CASH, DESCRIPTIONS, METRICS, REGIONS, report_colour, report_order
 
 
 def aggregate(df):
     owners = sorted(set(zip(df.region, df.manager)))
     ids = {pair: idx for idx, pair in enumerate(owners)}
-    codes = {name: idx for idx, name in enumerate(REPORTS)}
+    reports = report_order(df.report.unique())
+    codes = {name: idx for idx, name in enumerate(reports)}
+    descriptions = dict(DESCRIPTIONS)
+    if "oms_label" in df:
+        labels = df.loc[df.id.isna() & df.oms_label.notna(), ["report", "date", "oms_label"]]
+        labels = labels.sort_values("date").drop_duplicates("report", keep="last")
+        descriptions.update(zip(labels.report, labels.oms_label))
     days = []
     for day, part in df.groupby("date", sort=True):
         # Each bucket is keyed by the owners that can see that item. A zero
         # bucket still marks the report as applicable for its owner.
-        buckets = [defaultdict(Counter) for _ in REPORTS]
+        buckets = [defaultdict(Counter) for _ in reports]
         etrs = defaultdict(set)
         for row in part.itertuples(index=False):
             owner = ids[row.region, row.manager]
@@ -38,9 +44,11 @@ def aggregate(df):
     return {
         "owners": owners,
         "days": days,
-        "reports": REPORTS,
+        "reports": reports,
+        "omsIds": [codes[name] for name in reports if name.startswith("OMS ")],
+        "cashIds": [codes[name] for name in CASH],
         "metrics": METRICS,
         "regions": REGIONS,
-        "colors": COLOURS,
-        "descriptions": list(DESCRIPTIONS.values()),
+        "colors": [report_colour(name) for name in reports],
+        "descriptions": [descriptions.get(name, "OMS issue") for name in reports],
     }
