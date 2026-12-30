@@ -23,7 +23,7 @@ function wireDetails(ids, rows, selected, age) {
 
 function inspectEntries(code, rows, selected, threshold, pos, type, series) {
   const date = el("asOf"), subset = el("subset"), search = el("query");
-  el("entryTitle").textContent = reports[code] + " · Entry details";
+  el("entryTitle").textContent = reportLabel(code) + " · Entry details";
   date.replaceChildren(...rows.map(([d]) => new Option(formatDate(d),d)));
   date.value = rows.at(pos)[0];
   subset.replaceChildren(new Option("All outstanding","all"),
@@ -33,7 +33,7 @@ function inspectEntries(code, rows, selected, threshold, pos, type, series) {
   el("order").selectedIndex = 0;
   el("viewMode").value = "source";
   const standard = ["Opened / Approval", "Analyst", "Team", "Manager", "Region",
-    ...(code === 0 ? ["Single Name (normalized view)"] : code >= 4 ? ["Amount (normalized)"] : []),
+    ...(code === 0 ? ["Single Name (normalized view)"] : cashIds.includes(code) ? ["Amount (normalized)"] : []),
     "Source file", "Sheet", "Excel row", "Snapshot ID"];
   // Presentation only. Keep source strings intact for searches, exports and IDs.
   let formats = [];
@@ -73,7 +73,7 @@ function inspectEntries(code, rows, selected, threshold, pos, type, series) {
   let headers = [], columnKeys = [];
   const keyFor = c => JSON.stringify([c[0],c[1]]);
   const standardValues = r => [r[4],r[5],r[6],owners[r[1]][1],owners[r[1]][0],
-    ...(code === 0 ? [r[7]] : code >= 4 ? [r[8]] : []),
+    ...(code === 0 ? [r[7]] : cashIds.includes(code) ? [r[8]] : []),
     r[9],r[10],r[11],r[12]];
   function originalValues(r) {
     const map = new Map((r[13] || []).map(c=>[keyFor(c),c[2]]));
