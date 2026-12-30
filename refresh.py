@@ -14,6 +14,7 @@ from engine.ingestion import ingest
 from engine.metrics import catalogue, load_snapshots, trends
 from engine.model import ROOT
 from engine.review import review
+from engine.oms import activity, summary_counts
 
 
 def choose_workbook():
@@ -109,6 +110,8 @@ def refresh(
     cfg = Config(workbook, day)
     using_saved_folder = source is None
     print(f"Workbook: {workbook}")
+    print("Active OMS codes:", ", ".join(cfg.issues) or "None")
+    print("Comment monitoring:", ", ".join(name for name, (_, flag) in cfg.issues.items() if flag) or "None")
     if using_saved_folder:
         if not cfg.folder:
             raise ValueError(
@@ -140,6 +143,8 @@ def refresh(
                 f"{stamp} already exists. Verify the reporting date. Use --replace only for an intentional correction."
             )
         frame, log = ingest(cfg, source, workbook)
+        if log["excluded_oms_codes"]:
+            print("Excluded OMS codes (rows):", log["excluded_oms_codes"])
         log["workbook"] = workbook.name
         log["source_folder"] = str(source)
         log["folder_origin"] = "saved in Excel" if using_saved_folder else "override"
@@ -148,6 +153,10 @@ def refresh(
         frame.to_parquet(staged, index=False, compression="zstd", engine="pyarrow")
         current = load_snapshots([staged])
         values = trends(current, [cfg.day])
+        owners = sorted(set(zip(current.region, current.manager)))
+        checks, _ = activity(current, owners)
+        log["oms_activity"] = summary_counts(checks["counts"])
+        print("OMS activity:", log["oms_activity"])
         log["outstanding"] = {r.report: int(r.Count) for r in values.itertuples()}
         print(f"Reporting date {stamp}. Absolute cash threshold {cfg.threshold}.")
         print(values[["report", "Count", "Aged count"]].to_string(index=False))
