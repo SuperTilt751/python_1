@@ -10,7 +10,7 @@ import pandas as pd
 from openpyxl import load_workbook
 from openpyxl.utils import get_column_letter
 
-from .configuration import OUTPUTS, as_date, header, key, match, number, text, yes
+from .configuration import as_date, header, key, match, number, oms_code, text, yes
 from .model import UNASSIGNED
 
 DEFAULTS = {
@@ -209,9 +209,10 @@ def ingest(cfg, folder, workbook):
             }
         )
 
+    excluded = Counter()
     for team, (_, _, flags) in cfg.teams.items():
         for src in flags:
-            for label in OUTPUTS[src]:
+            for label in cfg.outputs[src]:
                 append(label, team)
 
     def warn(reason, employee=""):
@@ -294,16 +295,19 @@ def ingest(cfg, folder, workbook):
                     part["read"] += 1
                     name = ""
                     amount = None
-                    label = OUTPUTS[src][0]
                     if src == "OMS":
-                        issue = str(row.get("issue") or "").strip()
-                        code = issue if re.fullmatch("[0-9]{2}", issue) else issue[5:7]
-                        label = "OMS " + code
-                        if label not in OUTPUTS[src]:
+                        code = oms_code(row.get("issue"), source=True)
+                        if code is None:
                             part["other_issue"] += 1
-                            if not re.fullmatch("[0-9]{2}", code):
-                                warn("Unrecognized OMS issue")
+                            warn("Unrecognized OMS issue")
                             continue
+                        label = "OMS " + code
+                        if label not in cfg.issues:
+                            part["other_issue"] += 1
+                            excluded[code] += 1
+                            continue
+                    else:
+                        label = cfg.outputs[src][0]
                     if src == "eTR":
                         try:
                             opened = as_date(row.get("itemdate"), wb.epoch)
@@ -364,7 +368,13 @@ def ingest(cfg, folder, workbook):
             raise ValueError(f"{filename} / {sheet} / row {line}: {exc}") from exc
         finally:
             wb.close()
-    return pd.DataFrame(rows), {
+    frame = pd.DataFrame(rows)
+    frame["oms_label"] = frame.report.map({k: v[0] for k, v in cfg.issues.items()})
+    frame["oms_monitor"] = frame.report.map({k: v[1] for k, v in cfg.issues.items()}).astype("boolean")
+    return frame, {
+        "oms_issues": {k: {"label": label, "monitor": monitor}
+                       for k, (label, monitor) in cfg.issues.items()},
+        "excluded_oms_codes": dict(sorted(excluded.items())),
         "as_of": str(cfg.day),
         "cash_min": float(cfg.threshold),
         "sources": sources,
